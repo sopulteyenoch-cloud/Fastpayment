@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Direct Payment Collector | Paystack</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" Arel="stylesheet">
+    <!-- Official Paystack Inline JS -->
+    <script src="https://js.paystack.co/v1/inline.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        paystack: {
+                            navy: '#011b33',
+                            blue: '#09a5db',
+                            teal: '#0ba4db',
+                            dark: '#00c3f7',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col antialiased selection:bg-sky-100 selection:text-sky-900">
+
+    <!-- Top Navigation / Header -->
+    <header class="w-full bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- Brand / Business Name -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-[#011b33] flex items-center justify-center shrink-0 shadow-sm">
+                    <svg class="w-5 h-5 text-[#00c3f7]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h17A1.5 1.5 0 0 1 22 5.5v1A1.5 1.5 0 0 1 20.5 8h-17A1.5 1.5 0 0 1 2 6.5v-1Zm0 5.5A1.5 1.5 0 0 1 3.5 9.5h17A1.5 1.5 0 0 1 22 11v1a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 12v-1Zm0 5.5A1.5 1.5 0 0 1 3.5 15h11a1.5 1.5 0 0 1 1.5 1.5v1a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 2 17.5v-1Z"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <h1 id="headerBusinessName" class="font-bold text-slate-900 text-base sm:text-lg truncate leading-tight">My Shop</h1>
+                    <p class="text-[11px] text-slate-500 font-medium leading-tight">Paystack Direct Checkout</p>
+                </div>
+            </div>
+
+            <!-- Right Controls: Mode Badge & Settings Button -->
+            <div class="flex items-center gap-2 shrink-0">
+                <span id="modeBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                    <span id="modeBadgeText">Not Configured</span>
+                </span>
+
+                <button id="toggleSettingsBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 transition-colors cursor-pointer" aria-label="Merchant Settings">
+                    <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    <span class="hidden sm:inline">Settings</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+        <!-- Toast / Notification Banner (Hidden by default) -->
+        <div id="toastBanner" class="hidden rounded-2xl p-4 flex items-start gap-3 shadow-sm border transition-all duration-200" role="alert">
+            <div id="toastIcon" class="shrink-0 mt-0.5"></div>
+            <div class="flex-1 min-w-0">
+                <p id="toastMessage" class="text-sm font-medium leading-snug"></p>
+            </div>
+            <button id="closeToastBtn" type="button" class="text-slate-400 hover:text-slate-600 p-0.5 rounded-lg" aria-label="Dismiss notification">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Collapsible Merchant Settings Panel -->
+        <section id="settingsPanel" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="bg-[#011b33] px-5 py-4 flex items-center justify-between">
+                <div>
+                    <h2 class="text-white font-semibold text-sm sm:text-base">Merchant Configuration</h2>
+                    <p class="text-slate-300 text-xs mt-0.5">Saved securely in this browser's local storage.</p>
+                </div>
+                <button id="closeSettingsBtn" type="button" class="text-slate-300 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition-colors" aria-label="Close settings">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <form id="settingsForm" class="p-5 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="businessNameInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Business Name</label>
+                        <input id="businessNameInput" type="text" placeholder="e.g., My Shop" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none text-sm transition-all">
+                    </div>
+                    <div>
+                        <label for="publicKeyInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Paystack Public Key</label>
+                        <input id="publicKeyInput" type="text" placeholder="pk_test_... or pk_live_..." autocomplete="off" spellcheck="false" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none text-sm font-mono transition-all">
+                    </div>
+                </div>
+                <div class="bg-sky-50 border border-sky-100 rounded-xl p-3 text-xs text-sky-900 leading-relaxed">
+                    <strong>Note:</strong> Only use your <strong>Public Key</strong> (<code class="font-mono bg-white px-1 py-0.5 rounded border border-sky-200">pk_test_</code> or <code class="font-mono bg-white px-1 py-0.5 rounded border border-sky-200">pk_live_</code>). Never put your Secret Key on a webpage.
+                </div>
+                <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+                    <button id="resetSettingsBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">Clear Key</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-[#09a5db] hover:bg-[#078ec0] active:scale-[0.99] shadow-sm transition-all">Save Configuration</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Payment Form Card -->
+        <section id="paymentCard" class="bg-white rounded-2xl border border-slate-200 shadow-lg shadow-slate-200/50 overflow-hidden">
+            <!-- Card Top Accent Bar -->
+            <div class="h-1.5 w-full bg-gradient-to-r from-[#011b33] via-[#09a5db] to-[#00c3f7]"></div>
+
+            <div class="p-5 sm:p-7">
+                <div class="flex items-start justify-between gap-4 mb-6">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Collect Payment</h2>
+                        <p class="text-sm text-slate-500 mt-1">Enter the amount for the goods and let the customer approve the payment securely.</p>
+                    </div>
+                    <div class="hidden sm:flex items-center gap-1.5 text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full text-xs font-medium shrink-0">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                        </svg>
+                        Secured by Paystack
+                    </div>
+                </div>
+
+                <form id="paymentForm" class="space-y-5" novalidate>
+                    <!-- Currency & Amount Row -->
+                    <div class="grid grid-cols-12 gap-3 sm:gap-4">
+                        <div class="col-span-4 sm:col-span-3">
+                            <label for="currencySelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Currency</label>
+                            <select id="currencySelect" class="w-full h-14 px-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none text-base font-bold text-slate-900 transition-all cursor-pointer">
+                                <option value="GHS" selected>GHS (₵)</option>
+                                <option value="NGN">NGN (₦)</option>
+                                <option value="USD">USD ($)</option>
+                                <option value="ZAR">ZAR (R)</option>
+                                <option value="KES">KES (KSh)</option>
+                            </select>
+                        </div>
+                        <div class="col-span-8 sm:col-span-9">
+                            <label for="amountInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Amount to Pay <span class="text-rose-500">*</span></label>
+                            <div class="relative">
+                                <span id="currencySymbolPrefix" class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xl pointer-events-none">₵</span>
+                                <input id="amountInput" type="number" inputmode="decimal" step="0.01" min="0.10" placeholder="0.00" required class="w-full h-14 pl-10 pr-4 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight transition-all">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Customer Phone Number -->
+                    <div>
+                        <label for="customerPhoneInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Customer Phone Number</label>
+                        <input id="customerPhoneInput" type="tel" inputmode="tel" placeholder="e.g., 024 123 4567" class="w-full h-12 px-4 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none text-base transition-all">
+                    </div>
+
+                    <!-- Customer Email (Required) -->
+                    <div>
+                        <label for="customerEmailInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Customer Email <span class="text-rose-500">*</span> <span class="text-slate-400 font-normal normal-case">(Required for receipt)</span></label>
+                        <input id="customerEmailInput" type="email" inputmode="email" placeholder="customer@example.com" required class="w-full h-12 px-4 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none text-base transition-all">
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="pt-2">
+                        <button id="payBtn" type="submit" class="w-full py-4 px-6 rounded-2xl bg-[#011b33] hover:bg-[#022a4f] active:scale-[0.99] text-white font-bold text-base sm:text-lg shadow-lg shadow-slate-900/15 flex items-center justify-center gap-2.5 transition-all cursor-pointer">
+                            <svg class="w-5 h-5 text-[#00c3f7] shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                            </svg>
+                            <span id="payBtnText">Pay with Paystack</span>
+                        </button>
+                        <p class="text-center text-xs text-slate-400 mt-3">
+                            Paystack will open a secure popup for the customer to pay via <strong>Mobile Money</strong>, <strong>Card</strong>, or <strong>Bank Transfer</strong>.
+                        </p>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Payment Receipt / Confirmation Card (Hidden by default) -->
+        <section id="receiptCard" class="hidden bg-white rounded-2xl border border-emerald-200 shadow-lg shadow-emerald-900/5 overflow-hidden">
+            <div class="bg-emerald-600 px-6 py-7 text-center text-white">
+                <div class="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center mx-auto mb-3 ring-4 ring-white/10">
+                    <svg class="w-9 h-9 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                    </svg>
+                </div>
+                <h2 class="text-2xl font-bold tracking-tight">Payment Successful!</h2>
+                <p id="receiptAmountDisplay" class="text-3xl sm:text-4xl font-extrabold mt-2 tracking-tight">GHS 0.00</p>
+            </div>
+
+            <div class="p-5 sm:p-7 space-y-5">
+                <div class="bg-slate-50 rounded-xl border border-slate-200 divide-y divide-slate-200 text-sm">
+                    <div class="flex items-center justify-between px-4 py-3 gap-4">
+                        <span class="text-slate-500">Reference</span>
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span id="receiptRef" class="font-mono font-semibold text-slate-900 truncate">REF-000000</span>
+                            <button id="copyRefBtn" type="button" class="text-sky-600 hover:text-sky-800 text-xs font-semibold shrink-0 cursor-pointer" title="Copy reference">Copy</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between px-4 py-3 gap-4">
+                        <span class="text-slate-500">Item / Goods</span>
+                        <span id="receiptItem" class="font-medium text-slate-900 text-right">—</span>
+                    </div>
+                    <div class="flex items-center justify-between px-4 py-3 gap-4">
+                        <span class="text-slate-500">Customer Email</span>
+                        <span id="receiptEmail" class="font-medium text-slate-900 text-right truncate">—</span>
+                    </div>
+                    <div class="flex items-center justify-between px-4 py-3 gap-4">
+                        <span class="text-slate-500">Phone Number</span>
+                        <span id="receiptPhone" class="font-medium text-slate-900 text-right">—</span>
+                    </div>
+                    <div class="flex items-center justify-between px-4 py-3 gap-4">
+                        <span class="text-slate-500">Date & Time</span>
+                        <span id="receiptDate" class="font-medium text-slate-900 text-right">—</span>
+                    </div>
+                </div>
+
+                <button id="newPaymentBtn" type="button" class="w-full py-3.5 px-6 rounded-2xl bg-[#09a5db] hover:bg-[#078ec0] active:scale-[0.99] text-white font-bold text-base shadow-sm transition-all cursor-pointer">
+                    Start New Payment
+                </button>
+            </div>
+        </section>
+
+        <!-- Recent Successful Payments History -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <h3 class="font-bold text-slate-900 text-sm sm:text-base">Recent Transactions</h3>
+                    <span id="historyCountBadge" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">0</span>
+                </div>
+                <button id="clearHistoryBtn" type="button" class="hidden text-xs font-semibold text-rose-600 hover:text-rose-800 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer">
+                    Clear History
+                </button>
+            </div>
+
+            <div id="historyList" class="divide-y divide-slate-100">
+                <!-- Populated dynamically via JS -->
+            </div>
+
+            <div id="historyEmptyState" class="px-5 py-8 text-center">
+                <p class="text-sm text-slate-500">No successful payments recorded on this device yet.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full py-5 text-center text-xs text-slate-400">
+        Payments are processed directly by Paystack. Always verify your transaction in your Paystack Dashboard.
+    </footer>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // Storage Keys
+            const STORAGE_KEY_CONFIG = 'paystack_collector_config_v1';
+            const STORAGE_KEY_HISTORY = 'paystack_collector_history_v1';
+
+            // Currency Symbols
+            const CURRENCY_SYMBOLS = {
+                GHS: '₵',
+                NGN: '₦',
+                USD: '$',
+                ZAR: 'R',
+                KES: 'KSh'
+            };
+
+            // DOM Elements
+            const headerBusinessName = document.getElementById('headerBusinessName');
+            const modeBadge = document.getElementById('modeBadge');
+            const modeBadgeText = document.getElementById('modeBadgeText');
+            const toggleSettingsBtn = document.getElementById('toggleSettingsBtn');
+            const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+            const settingsPanel = document.getElementById('settingsPanel');
+            const settingsForm = document.getElementById('settingsForm');
+            const businessNameInput = document.getElementById('businessNameInput');
+            const publicKeyInput = document.getElementById('publicKeyInput');
+            const resetSettingsBtn = document.getElementById('resetSettingsBtn');
+
+            const toastBanner = document.getElementById('toastBanner');
+            const toastIcon = document.getElementById('toastIcon');
+            const toastMessage = document.getElementById('toastMessage');
+            const closeToastBtn = document.getElementById('closeToastBtn');
+
+            const paymentCard = document.getElementById('paymentCard');
+            const paymentForm = document.getElementById('paymentForm');
+            const currencySelect = document.getElementById('currencySelect');
+            const currencySymbolPrefix = document.getElementById('currencySymbolPrefix');
+            const amountInput = document.getElementById('amountInput');
+            const customerEmailInput = document.getElementById('customerEmailInput');
+            const customerPhoneInput = document.getElementById('customerPhoneInput');
+            const payBtnText = document.getElementById('payBtnText');
+
+            const receiptCard = document.getElementById('receiptCard');
+            const receiptAmountDisplay = document.getElementById('receiptAmountDisplay');
+            const receiptRef = document.getElementById('receiptRef');
+            const copyRefBtn = document.getElementById('copyRefBtn');
+            const receiptEmail = document.getElementById('receiptEmail');
+            const receiptPhone = document.getElementById('receiptPhone');
+            const receiptDate = document.getElementById('receiptDate');
+            const newPaymentBtn = document.getElementById('newPaymentBtn');
+
+            const historyList = document.getElementById('historyList');
+            const historyEmptyState = document.getElementById('historyEmptyState');
+            const historyCountBadge = document.getElementById('historyCountBadge');
+            const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+            // App State
+            let config = {
+                businessName: 'My Shop',
+                publicKey: ''
+            };
+            let transactions = [];
+            let toastTimer = null;
+
+            // Load from localStorage safely
+            function loadState() {
+                try {
+                    const savedConfig = localStorage.getItem(STORAGE_KEY_CONFIG);
+                    if (savedConfig) {
+                        const parsed = JSON.parse(savedConfig);
+                        config.businessName = parsed.businessName || 'My Shop';
+                        config.publicKey = parsed.publicKey || '';
+                    }
+                    const savedHistory = localStorage.getItem(STORAGE_KEY_HISTORY);
+                    if (savedHistory) {
+                        transactions = JSON.parse(savedHistory);
+                        if (!Array.isArray(transactions)) transactions = [];
+                    }
+                } catch (err) {
+                    console.error('Failed to load state from localStorage:', err);
+                }
+            }
+
+            // Save config to localStorage
+            function saveConfig() {
+                try {
+                    localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
+                } catch (err) {
+                    console.error('Failed to save config:', err);
+                }
+            }
+
+            // Save history to localStorage
+            function saveHistory() {
+                try {
+                    localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(transactions));
+                } catch (err) {
+                    console.error('Failed to save history:', err);
+                }
+            }
+
+            // Show toast notification (replaces alert())
+            function showToast(message, type = 'info') {
+                clearTimeout(toastTimer);
+                toastMessage.textContent = message;
+
+                // Reset classes
+                toastBanner.className = 'rounded-2xl p-4 flex items-start gap-3 shadow-sm border transition-all duration-200';
+                if (type === 'error') {
+                    toastBanner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+                    toastIcon.innerHTML = `<svg class="w-5 h-5 text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+                } else if (type === 'success') {
+                    toastBanner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+                    toastIcon.innerHTML = `<svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+                } else {
+                    toastBanner.classList.add('bg-sky-50', 'border-sky-200', 'text-sky-900');
+                    toastIcon.innerHTML = `<svg class="w-5 h-5 text-sky-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+                }
+
+                toastBanner.classList.remove('hidden');
+                toastTimer = setTimeout(() => {
+                    toastBanner.classList.add('hidden');
+                }, 6000);
+            }
+
+            // Update Header & Status Badge based on Paystack Public Key
+            function updateConfigUI() {
+                headerBusinessName.textContent = config.businessName || 'My Shop';
+                businessNameInput.value = config.businessName || '';
+                publicKeyInput.value = config.publicKey || '';
+
+                const key = (config.publicKey || '').trim();
+                modeBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border';
+
+                if (key.startsWith('pk_live_')) {
+                    modeBadge.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+                    modeBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span><span>Live Mode</span>`;
+                } else if (key.startsWith('pk_test_')) {
+                    modeBadge.classList.add('bg-sky-50', 'text-sky-700', 'border-sky-200');
+                    modeBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span><span>Test Mode</span>`;
+                } else {
+                    modeBadge.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200');
+                    modeBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>Not Configured</span>`;
+                }
+            }
+
+            // Update Pay button text and currency symbol dynamically
+            function updateAmountDisplay() {
+                const currency = currencySelect.value;
+                currencySymbolPrefix.textContent = CURRENCY_SYMBOLS[currency] || currency;
+
+                const rawVal = parseFloat(amountInput.value);
+                if (!isNaN(rawVal) && rawVal > 0) {
+                    const formatted = rawVal.toLocaleString('en-US', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2
+                    });
+                    payBtnText.textContent = `Pay ${currency} ${formatted}`;
+                } else {
+                    payBtnText.textContent = 'Pay with Paystack';
+                }
+            }
+
+            // Format amount nicely
+            function formatMoney(amount, currency) {
+                const num = Number(amount) || 0;
+                return `${currency} ${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            }
+
+            // Generate a unique transaction reference
+            function generateReference() {
+                const timestamp = Date.now().toString(36).toUpperCase();
+                const random = Math.random().toString(36).substring(2, 7).toUpperCase();
+                return `PAY-${timestamp}-${random}`;
+            }
+
+            // Escape HTML to prevent XSS in history list
+            function escapeHTML(str) {
+                return String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+
+            // Render Recent Transactions list
+            function renderHistory() {
+                historyCountBadge.textContent = transactions.length;
+                if (transactions.length === 0) {
+                    historyList.innerHTML = '';
+                    historyEmptyState.classList.remove('hidden');
+                    clearHistoryBtn.classList.add('hidden');
+                    return;
+                }
+
+                historyEmptyState.classList.add('hidden');
+                clearHistoryBtn.classList.remove('hidden');
+
+                historyList.innerHTML = transactions.map(tx => `
+                    <div class="px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-slate-50 transition-colors">
+                        <div class="min-w-0">
+                            <p class="font-semibold text-slate-900 text-sm truncate">${escapeHTML(tx.phone || 'Direct Payment')}</p>
+                            <p class="text-xs text-slate-500 truncate mt-0.5">${escapeHTML(tx.email)} &bull; <span class="font-mono">${escapeHTML(tx.reference)}</span></p>
+                            <p class="text-[11px] text-slate-400 mt-0.5">${escapeHTML(tx.date)}</p>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <p class="font-bold text-emerald-700 text-sm sm:text-base">${escapeHTML(formatMoney(tx.amount, tx.currency))}</p>
+                            <span class="inline-block text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 mt-0.5">Paid</span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // Show Receipt Card
+            function showReceipt(tx) {
+                receiptAmountDisplay.textContent = formatMoney(tx.amount, tx.currency);
+                receiptRef.textContent = tx.reference;
+                receiptEmail.textContent = tx.email;
+                receiptPhone.textContent = tx.phone || '—';
+                receiptDate.textContent = tx.date;
+
+                paymentCard.classList.add('hidden');
+                receiptCard.classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            // Event Listeners: Settings Panel
+            toggleSettingsBtn.addEventListener('click', () => {
+                settingsPanel.classList.toggle('hidden');
+            });
+
+            closeSettingsBtn.addEventListener('click', () => {
+                settingsPanel.classList.add('hidden');
+            });
+
+            settingsForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = businessNameInput.value.trim() || 'My Shop';
+                const key = publicKeyInput.value.trim();
+
+                if (key && !key.startsWith('pk_test_') && !key.startsWith('pk_live_')) {
+                    showToast('Invalid key format. Paystack Public Keys start with pk_test_ or pk_live_.', 'error');
+                    return;
+                }
+
+                config.businessName = name;
+                config.publicKey = key;
+                saveConfig();
+                updateConfigUI();
+                settingsPanel.classList.add('hidden');
+                showToast('Merchant configuration saved successfully.', 'success');
+            });
+
+            resetSettingsBtn.addEventListener('click', () => {
+                config.publicKey = '';
+                publicKeyInput.value = '';
+                saveConfig();
+                updateConfigUI();
+                showToast('Paystack Public Key cleared.', 'info');
+            });
+
+            closeToastBtn.addEventListener('click', () => {
+                toastBanner.classList.add('hidden');
+            });
+
+            // Event Listeners: Dynamic Amount Display
+            currencySelect.addEventListener('change', updateAmountDisplay);
+            amountInput.addEventListener('input', updateAmountDisplay);
+
+            // Event Listener: Copy Reference (using execCommand for iframe compatibility)
+            copyRefBtn.addEventListener('click', () => {
+                const text = receiptRef.textContent;
+                const tempInput = document.createElement('textarea');
+                tempInput.value = text;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                try {
+                    document.execCommand('copy');
+                    copyRefBtn.textContent = 'Copied!';
+                    setTimeout(() => { copyRefBtn.textContent = 'Copy'; }, 2000);
+                } catch (err) {
+                    showToast('Could not copy reference.', 'error');
+                }
+                document.body.removeChild(tempInput);
+            });
+
+            // Event Listener: New Payment Button
+            newPaymentBtn.addEventListener('click', () => {
+                paymentForm.reset();
+                updateAmountDisplay();
+                receiptCard.classList.add('hidden');
+                paymentCard.classList.remove('hidden');
+                amountInput.focus();
+            });
+
+            // Event Listener: Clear History
+            clearHistoryBtn.addEventListener('click', () => {
+                transactions = [];
+                saveHistory();
+                renderHistory();
+                showToast('Transaction history cleared.', 'info');
+            });
+
+            // Event Listener: Submit Payment Form & Launch Paystack Popup
+            paymentForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+
+                const key = (config.publicKey || '').trim();
+                if (!key || (!key.startsWith('pk_test_') && !key.startsWith('pk_live_'))) {
+                    settingsPanel.classList.remove('hidden');
+                    publicKeyInput.focus();
+                    showToast('Please enter your Paystack Public Key (pk_test_... or pk_live_...) in Settings first.', 'error');
+                    return;
+                }
+
+                const currency = currencySelect.value;
+                const amount = parseFloat(amountInput.value);
+                if (isNaN(amount) || amount <= 0) {
+                    amountInput.focus();
+                    showToast('Please enter a valid payment amount greater than 0.', 'error');
+                    return;
+                }
+
+                const email = customerEmailInput.value.trim();
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!email || !emailRegex.test(email)) {
+                    customerEmailInput.focus();
+                    showToast('Please enter a valid customer email address.', 'error');
+                    return;
+                }
+
+                if (typeof PaystackPop === 'undefined') {
+                    showToast('Paystack script failed to load. Please check your internet connection and refresh.', 'error');
+                    return;
+                }
+
+                const customerPhone = customerPhoneInput.value.trim();
+                const reference = generateReference();
+
+                // Convert amount to smallest currency unit (pesewas, kobo, cents)
+                const amountInSubunits = Math.round(amount * 100);
+
+                // Build optional metadata for Paystack Dashboard
+                const customFields = [];
+                if (customerPhone) {
+                    customFields.push({
+                        display_name: 'Phone Number',
+                        variable_name: 'phone_number',
+                        value: customerPhone
+                    });
+                }
+
+                try {
+                    const handler = PaystackPop.setup({
+                        key: key,
+                        email: email,
+                        amount: amountInSubunits,
+                        currency: currency,
+                        ref: reference,
+                        metadata: {
+                            business_name: config.businessName,
+                            custom_fields: customFields
+                        },
+                        callback: function (response) {
+                            const txRecord = {
+                                reference: response.reference || reference,
+                                amount: amount,
+                                currency: currency,
+                                email: email,
+                                phone: customerPhone,
+                                date: new Date().toLocaleString()
+                            };
+
+                            transactions.unshift(txRecord);
+                            // Keep latest 50 transactions
+                            if (transactions.length > 50) transactions = transactions.slice(0, 50);
+                            saveHistory();
+                            renderHistory();
+                            showReceipt(txRecord);
+                            showToast('Payment completed successfully!', 'success');
+                        },
+                        onClose: function () {
+                            showToast('Payment window was closed before completing the transaction.', 'info');
+                        }
+                    });
+
+                    handler.openIframe();
+                } catch (err) {
+                    console.error('Paystack initialization error:', err);
+                    showToast('Could not open Paystack checkout. Please check your Public Key and try again.', 'error');
+                }
+            });
+
+            // Initialize App
+            loadState();
+            updateConfigUI();
+            updateAmountDisplay();
+            renderHistory();
+        })();
+    </script>
+</body>
+</html>
